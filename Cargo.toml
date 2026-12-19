@@ -1,0 +1,31 @@
+[package]
+name = "openvworlds-lab-check"
+default-run = "openvworlds-lab-check"
+version = "0.1.0"
+edition = "2021"
+license-file = "license.txt"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+base64 = "0.22"
+
+[[bin]]
+name = "openvworlds-lab-check"
+path = "src/main.rs"
+
+[[bin]]
+name = "openvworlds-host"
+path = "src/host.rs"
+
+[lib]
+name = "openvworlds_design"
+path = "src/design/mod.rs"
+
+[[bin]]
+name = "openvworlds-design"
+path = "src/designer.rs"
+
+[[bin]]
+name = "openvworlds-walk"
+path = "src/walk/main.rs"
