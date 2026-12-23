@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!explore/**"]
   pull_request:
   workflow_dispatch:
   workflow_call:            # release.yml publishes what this builds

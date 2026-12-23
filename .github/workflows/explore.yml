@@ -1,0 +1,33 @@
+name: Explore
+on:
+  push:
+    branches: ["explore/**"]
+permissions:
+  contents: read
+jobs:
+  temp:
+    name: Lab in a home of any name (${{ matrix.temp }})
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        temp: ["C:\\Temp plain", "C:\\Темп", "C:\\Темп 🖤 ねこ"]
+    steps:
+      - shell: pwsh
+        env:
+          FROM: https://github.com/${{ github.repository }}/releases/download/v0.1.0
+        run: |
+          curl.exe --fail --silent --show-error --location --remote-name "$env:FROM/OpenVWorlds-Lab-x64.zip"
+          Expand-Archive OpenVWorlds-Lab-x64.zip C:\Lab
+          $temp = "${{ matrix.temp }}"
+          New-Item $temp -ItemType Directory | Out-Null
+          $env:TEMP = $temp; $env:TMP = $temp
+          Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage | Select-Object ACP, OEMCP | Out-Host
+          foreach ($test in "--smoke-test", "--smoke-test-3d") {
+            $run = Start-Process "C:\Lab\OpenVWorlds Lab.exe" $test -PassThru
+            $null = $run.Handle
+            if (-not $run.WaitForExit(200000)) { $run.Kill($true); "doesn't end" }
+            "$test ended with $($run.ExitCode)"
+            Get-ChildItem -LiteralPath $temp -Filter *.log | ForEach-Object { Get-Content -LiteralPath $_.FullName -Tail 30 }
+          }
+          exit 0
