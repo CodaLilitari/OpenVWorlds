@@ -144,7 +144,7 @@ jobs:
             --rust-host programs\openvworlds-host.exe --session-host --world-state ^
             --walk programs\openvworlds-walk.exe --guard-move ^
             --design-writer programs\openvworlds-design.exe --design-notices THIRD-PARTY.txt ^
-            --example-design "examples\Sunlit arcade.vwdesign"
+            --example-design "examples\Sunlit arcade.vwdesign" --demo-design "examples\Kestrel court.vwdesign"
 
       - name: Use them
         shell: pwsh

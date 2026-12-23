@@ -1,10 +1,12 @@
 """Build the separate x64 Windows Lab in an empty external directory."""
 import argparse
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
@@ -82,6 +84,35 @@ def stage_manager(binary, runtime):
                         f"-outputresource:{manager};#1"], check=True, timeout=30)
 
 
+def make_demo(runtime, design, target):
+    """A world with this design and Bob in the Gallery, saved by the Lab itself. It is made here and not kept in the
+    repository, because every world has the name of the account and of the computer in it that saved it."""
+    lab_module = runpy.run_path(str(HERE / "lab.pyw"))
+
+    def wait(what, done):
+        deadline = time.monotonic() + 60
+        while not done():
+            state = lab.poll()
+            if state["status"] == "error" or time.monotonic() > deadline:
+                raise RuntimeError(f"{what}: {state['message'] or state['status']}")
+            time.sleep(.05)
+
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix="demo-") as folder:
+        lab = lab_module["LocalWorld"](runtime, Path(folder))
+        try:
+            lab.start(design=lab_module["artwork"].Design.loads(design.read_bytes()))
+            wait("Starting the demo", lambda: lab.poll()["status"] == "ready")
+            lab.send("portal", "Bob", door="ToGallery")
+            wait("Bob's way to the Gallery", lambda: any(
+                p["name"] == "Bob" and p["room"] == "Gallery" for p in lab.poll()["players"]))
+            lab.restart(save=True)
+            wait("Saving the demo", lambda: lab.poll()["status"] == "ready" and lab.snapshots())
+        finally:
+            lab.close()
+        saved, = lab.snapshots()
+        shutil.copy2(lab.snapshot_path(saved), target)
+
+
 def freeze(work, entry, name, *options):
     subprocess.run([sys.executable, "-B", "-m", "PyInstaller", "--noconfirm",
                     "--paths", TOOLS / "agent", "--paths", CHECK,
@@ -95,7 +126,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--viewer-bin", type=Path, help="Matching SDL3 openvworlds_view build")
     parser.add_argument("--rust-host", type=Path, help="Optional OpenVWorlds supervisor")
-    parser.add_argument("--demo", type=Path, help="Include a trusted Lab Gallery example")
+    parser.add_argument("--demo-design", type=Path, help="Make the bundled Gallery demo from this .vwdesign")
     parser.add_argument("--example-design", type=Path, help="Trusted .vwdesign example for both editors")
     parser.add_argument("--design-writer", type=Path, help="Optional standalone Rust design converter")
     parser.add_argument("--design-notices", type=Path, help="Enable the Rust preview and include its THIRD-PARTY.txt")
@@ -195,9 +226,9 @@ def main():
                        stdout=subprocess.DEVNULL, check=True, timeout=10)
         (app / "Examples").mkdir()
         shutil.copy2(args.example_design, app / "Examples/Sunlit arcade.vwdesign")
-    if args.demo:
+    if args.demo_design:
         (app / "Examples").mkdir(exist_ok=True)
-        shutil.copy2(args.demo, app / "Examples/Gallery.vwlab")
+        make_demo(app / "runtime", args.demo_design, app / "Examples/Gallery.vwlab")
     shutil.copy2(SOURCE / "license.txt", app)
     shutil.copy2(HERE / "README.md", app)
     subprocess.run([app / "OpenVWorlds Lab.exe", "--smoke-test"], cwd=out,

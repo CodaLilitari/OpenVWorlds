@@ -24,7 +24,7 @@ Read this first, please; it is an early experiment.
 
 - There is one kind of world: two rooms, the Lobby and the Gallery, with two players, Alice and Bob, on one computer. Nobody can join from elsewhere yet.
 - Worlds, chat, saving and the network are the C++ engine's work. The host talks to it through a Python worker.
-- There is no download yet. You build it yourself.
+- There is no release yet. GitHub builds and tries the Lab with every change, and whoever has an account there can take it from the latest run of [CI](https://github.com/CodaLilitari/OpenVWorlds/actions/workflows/ci.yml?query=branch%3Amain) (**OpenVWorlds-Lab-x64**, at the bottom of its page).
 
 ## Try it
 
@@ -47,7 +47,7 @@ cargo run --release --bin openvworlds-design -- --inspect-design "examples/Sunli
 
 `cargo test` runs every check on Windows. Elsewhere, leave out the programs that need it: `cargo test --lib --bin openvworlds-design --bin openvworlds-walk`.
 
-The Lab needs an engine built from the V-Worlds fork. [docs/host.md](docs/host.md) says how the parts fit together, and `Build.ps1` builds the Rust ones and can check them against a Lab.
+The Lab needs the engine, which is here as a submodule: `engine/` is our V-Worlds fork at the commit that the Lab was tried with. [lab/README.md](lab/README.md#building-it-yourself) says how to build both. [docs/host.md](docs/host.md) says how the parts fit together, and `Build.ps1` builds the Rust ones and can check them against a Lab.
 
 **Before you share a world:** the engine writes the name of your Windows account, of your computer and of the folder into every world it saves, and so into `.vwc` and `.vwlab` files. Designs (`.vwdesign`) and visits (`.vwtour`) contain nothing of the kind. Share those.
 
@@ -55,7 +55,7 @@ The Lab needs an engine built from the V-Worlds fork. [docs/host.md](docs/host.m
 
 In this order, unless something better comes up:
 
-1. A Lab that anyone can download, built and tested on GitHub's machines.
+1. A release of the Lab, for anyone to download.
 2. A server in Rust: first reading and writing the engine's world files, then its network protocol, each checked against the original engine and its real clients.
 3. More players, on more than one computer. Then scripts.
 

@@ -97,7 +97,7 @@ def check(source, runtime, scratch):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="VWorlds Revival tools/localworld")
+    parser.add_argument("source", type=Path, help="The folder lab of this repository")
     parser.add_argument("runtime", type=Path, help="Extracted trusted Lab runtime folder")
     parser.add_argument("scratch", type=Path, help="Existing directory outside source control")
     args = parser.parse_args()

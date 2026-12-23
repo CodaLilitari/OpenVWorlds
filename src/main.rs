@@ -1,5 +1,5 @@
 // OpenVWorlds Lab supervisor experiment, Coda and Andrei, December 2026.
-// Based on tools/localworld/{lab.pyw,worker.py} in VWorlds Revival.
+// Based on lab/{lab.pyw,worker.py}.
 // Derived from the Workshop manager experiment. Microsoft Research Source
 // License, see ../license.txt.
 // Built with Virtual Worlds technology developed by Microsoft Research and
