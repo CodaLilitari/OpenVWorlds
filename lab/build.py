@@ -1,6 +1,8 @@
 """Build the separate x64 Windows Lab in an empty external directory."""
 import argparse
+import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
@@ -25,6 +27,9 @@ INSIDE = (
     ("HIDAPI (in SDL 3)", "_deps/sdl3-src/src/hidapi/LICENSE-bsd.txt"),
     ("yuv2rgb (in SDL 3)", "_deps/sdl3-src/src/video/yuv2rgb/LICENSE"),
 )
+MICROSOFT = """mfc140.dll, msvcp140.dll, vcruntime140.dll and vcruntime140_1.dll in the folder runtime are Microsoft's
+Visual C++ runtime and its class library MFC, as Visual Studio 2022 has them for programs to bring along. They are
+Microsoft's, under the license terms of Visual Studio for distributable code."""
 PYTHON = ("Python and the libraries that come with it, Tcl/Tk among them (in OpenVWorlds Lab.exe, OpenVWorlds "
           "Designer.exe and the folder runtime)")
 PYINSTALLER = """Those programs are made with PyInstaller (https://pyinstaller.org). Its bootloader is under the GNU General
@@ -37,6 +42,7 @@ def notices(rust, engine_build):
     parts = [rust.read_text(encoding="utf-8").rstrip()]
     texts = [(title, (engine_build / path).read_text(encoding="utf-8-sig", errors="replace"))
              for title, path in INSIDE]
+    texts.append(("Microsoft Visual C++ runtime and MFC", MICROSOFT))
     license_text = (Path(sys.base_prefix) / "LICENSE.txt").read_text(encoding="utf-8-sig", errors="replace")
     texts.append((PYTHON, f"{PYINSTALLER}\n\n{license_text}"))
     for title, text in texts:
@@ -82,6 +88,19 @@ def stage_manager(binary, runtime):
         tree.write(manifest, encoding="utf-8", xml_declaration=True)
         subprocess.run(["mt.exe", "-nologo", "-manifest", manifest,
                         f"-outputresource:{manager};#1"], check=True, timeout=30)
+
+
+def stage_msvc(runtime):
+    """Microsoft's C++ runtime and MFC, which the engine needs, so that nobody has to install them."""
+    redist = Path(os.environ["VCToolsRedistDir"]) / "x64"
+    for name in ("mfc140.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"):
+        source, = redist.glob(f"Microsoft.VC*/{name}")
+        shutil.copy2(source, runtime)
+    for binary in (*runtime.glob("*.dll"), *runtime.glob("*.exe")):
+        report = subprocess.check_output(["dumpbin.exe", "/nologo", "/dependents", binary], text=True, timeout=60)
+        for needed in re.findall(r"(?im)^\s+((?:mfc|msvc|vcruntime|vccorlib|concrt|atl)\w*\.dll)\s*$", report):
+            if not (runtime / needed).is_file() and needed.lower() != "msvcrt.dll":
+                raise ValueError(f"{binary.name} needs {needed}, which Windows doesn't have")
 
 
 def make_demo(runtime, design, target):
@@ -211,6 +230,7 @@ def main():
     if args.client_bin:
         for file in ("renderhost.exe", "objexplr.dll"):
             shutil.copy2(args.client_bin / file, app / "runtime")
+    stage_msvc(app / "runtime")
     freeze(out, "lab.pyw", "OpenVWorlds Lab", "--onefile", "--windowed")
     if args.design_writer:
         version = subprocess.check_output([args.design_writer, "--version"], timeout=5)

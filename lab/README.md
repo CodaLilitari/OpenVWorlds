@@ -2,10 +2,9 @@
 
 Extract the entire folder, open **OpenVWorlds Lab.exe** and press **Start**.
 Keep the adjacent `runtime` folder with the program. The Lab runs on 64-bit
-Windows, with the engine of [V-Worlds](https://github.com/CodaLilitari/vworlds-revival-pub)
-inside. Nothing is registered, and no administrator is needed. The engine's own
-viewer (**Open 3D**) needs Microsoft's [Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe),
-which many computers have already.
+Windows 10 and 11, with the engine of [V-Worlds](https://github.com/CodaLilitari/vworlds-revival-pub)
+and everything else that it needs inside. Nothing is installed or registered,
+and no administrator is needed.
 
 ## Watch and move players in Live 3D
 
