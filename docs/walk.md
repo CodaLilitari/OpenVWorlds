@@ -1,6 +1,6 @@
 # OpenVWorlds Walk · Windows x64
 
-Extract all files together. Open **openvworlds-walk.exe** and press **P**
+Keep the program and its examples in one folder. Open **openvworlds-walk.exe** and press **P**
 to follow Alice through a visit recorded in the native Lab. Press **4** to
 follow Bob instead. Try the ninth step to see them under the Gallery arch.
 Choose **Avatars → Next gesture** to see the selected player wave, cheer or dance.
@@ -29,7 +29,7 @@ for Alice. Your choice of speaker and chat draft in the Lab stay intact.
   the view or moving the camera also ends control. The Lab map stays usable.
 
 Walk waits for the world to report a change before showing a move. If you
-click the map or take a portal at the same time, the Oriole Lab skips a key
+click the map or take a portal at the same time, the Lab skips a key
 that belonged to the previous position or direction. *Edge of map* means
 try another direction. If *No movement observed* appears, check the map
 and try again.
@@ -88,6 +88,16 @@ shimmer when moving. An empty room shows just the floor and sky.
 Use **OpenVWorlds Lab** for recording tours, chat, world checkpoints and the original
 3D runtime. Walk does not open .vwlab archives or legacy world databases.
 
-[Research license](license.txt) · [Dependency notices](THIRD-PARTY.txt)
+## Pictures without a window
+
+On every system, also without a screen:
+
+```sh
+openvworlds-walk --picture <new.png> <file.vwdesign or file.vwtour> [view]
+```
+
+A view is `Lobby`, `Gallery`, `Lobby-above`, `Gallery-above`, or the number of a step in a tour, counted from 1. The picture is 1280 × 800. An existing file is not replaced.
+
+[Research license](../license.txt) · [Dependency notices](../THIRD-PARTY.txt)
 
 Built with Virtual Worlds technology developed by Microsoft Research and contributors (http://www.vworlds.org/).

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    env:
+      # The host and the check start Windows programs, so they exist only there.
+      WHAT: ${{ matrix.os == 'windows-latest' && '--lib --bins' || '--lib --bin openvworlds-design --bin openvworlds-walk' }}
+      RUSTFLAGS: ${{ matrix.os == 'windows-latest' && '-D warnings -C target-feature=+crt-static' || '-D warnings' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustc --version && cargo --version
+      - name: Test
+        run: cargo test --locked $WHAT
+      - name: Build
+        run: cargo build --release --locked $WHAT
+      - name: Pictures and design files, as anyone would make them
+        run: |
+          mkdir -p out/pictures
+          bin=target/release
+          for design in examples/*.vwdesign; do
+            name="$(basename "$design" .vwdesign)"
+            "$bin/openvworlds-walk" --picture "out/pictures/$name.png" "$design"
+            "$bin/openvworlds-design" --write-design "$design" > "out/$name.vwdesign"
+            "$bin/openvworlds-design" --write-design "out/$name.vwdesign" | cmp - "out/$name.vwdesign"
+          done
+          for step in 1 5 9; do
+            "$bin/openvworlds-walk" --picture "out/pictures/visit-$step.png" "examples/Lantern visit.vwtour" $step
+          done
+          ls -l out/pictures
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.os }}
+          path: out/pictures
+      - name: Collect the Windows programs
+        if: runner.os == 'Windows'
+        run: |
+          mkdir programs
+          cp target/release/openvworlds-{host,walk,design,lab-check}.exe license.txt THIRD-PARTY.txt programs/
+          cp docs/walk.md programs/WALK.md
+          cp examples/*.vwtour "examples/Kestrel court.vwdesign" programs/
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: openvworlds-rust-windows-x64
+          path: programs

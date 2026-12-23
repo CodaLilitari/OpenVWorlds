@@ -291,15 +291,12 @@ impl State {
         }
         let a = self.frame().actors[self.selected];
         self.room = a.room;
-        self.camera = Camera::follow(a.x, a.z);
-        let b = self.frame().actors[1 - self.selected];
-        let gap = (b.x - a.x).hypot(b.z - a.z);
-        // Keep both players in view when they meet, without pulling a close-up
-        // gesture away from the selected player or chasing a distant visitor.
-        if a.room == b.room && gap <= 4. && self.gesture == 0 {
-            self.camera.x += 0.42 * (b.x - a.x);
-            self.camera.z = a.z.min(b.z) - 3.25 - 0.42 * gap;
-        }
+        // A gesture is seen close up, so the other player may leave the view.
+        self.camera = if self.gesture == 0 {
+            Camera::follow_both(a, self.frame().actors[1 - self.selected])
+        } else {
+            Camera::follow(a.x, a.z)
+        };
         self.visible = true;
     }
     fn advance(&mut self) {

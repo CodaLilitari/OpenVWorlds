@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.rle binary
+*.vwdesign text
+*.vwtour text

@@ -62,6 +62,16 @@ impl Camera {
             bounds: [12., 15., 12.],
         }
     }
+    /// Follow `a`, and keep `b` in view when they meet, without chasing a distant visitor.
+    pub fn follow_both(a: super::tour::Actor, b: super::tour::Actor) -> Self {
+        let mut view = Self::follow(a.x, a.z);
+        let gap = (b.x - a.x).hypot(b.z - a.z);
+        if a.room == b.room && gap <= 4. {
+            view.x += 0.42 * (b.x - a.x);
+            view.z = a.z.min(b.z) - 3.25 - 0.42 * gap;
+        }
+        view
+    }
     pub fn look(&mut self, dx: f32, dy: f32) {
         self.yaw = (self.yaw + dx).rem_euclid(std::f32::consts::TAU);
         self.pitch =

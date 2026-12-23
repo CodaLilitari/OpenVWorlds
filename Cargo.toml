@@ -1,14 +1,16 @@
 [package]
-name = "openvworlds-lab-check"
+name = "openvworlds"
 default-run = "openvworlds-lab-check"
 version = "0.1.0"
 edition = "2021"
 license-file = "license.txt"
+repository = "https://github.com/CodaLilitari/OpenVWorlds"
 publish = false
 
 [dependencies]
 serde_json = { version = "1", features = ["float_roundtrip"] }
 base64 = "0.22"
+miniz_oxide = "0.8"
 
 [[bin]]
 name = "openvworlds-lab-check"
