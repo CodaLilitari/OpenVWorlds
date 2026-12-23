@@ -8,6 +8,10 @@ Today the worlds themselves still run on Microsoft's Virtual Worlds engine from 
 
 It is the sister of our [V-Worlds fork](https://github.com/CodaLilitari/vworlds-revival-pub). The fork keeps Microsoft's C++ engine and clients alive and improves them, and anything in it may go back upstream. OpenVWorlds is where something new grows.
 
+## Download
+
+[Releases](https://github.com/CodaLilitari/OpenVWorlds/releases) have the Lab, and the Designer and Walk by themselves, for 64-bit Windows 10 and 11. Extract the whole ZIP, open **OpenVWorlds Lab.exe** and press **Start**. [Its guide](lab/README.md) says what you can do there. The programs aren't signed, so Windows warns you the first time: **More info**, then **Run anyway**.
+
 ## What is here
 
 | Part | What it does | Needs |
@@ -24,9 +28,8 @@ Read this first, please; it is an early experiment.
 
 - There is one kind of world: two rooms, the Lobby and the Gallery, with two players, Alice and Bob, on one computer. Nobody can join from elsewhere yet.
 - Worlds, chat, saving and the network are the C++ engine's work. The host talks to it through a Python worker.
-- There is no release yet. GitHub builds and tries the Lab with every change, and whoever has an account there can take it from the latest run of [CI](https://github.com/CodaLilitari/OpenVWorlds/actions/workflows/ci.yml?query=branch%3Amain) (**OpenVWorlds-Lab-x64**, at the bottom of its page).
 
-## Try it
+## Try it from the source
 
 With [Rust](https://rustup.rs) installed, on Windows:
 
@@ -55,9 +58,8 @@ The Lab needs the engine, which is here as a submodule: `engine/` is our V-World
 
 In this order, unless something better comes up:
 
-1. A release of the Lab, for anyone to download.
-2. A server in Rust: first reading and writing the engine's world files, then its network protocol, each checked against the original engine and its real clients.
-3. More players, on more than one computer. Then scripts.
+1. A server in Rust: first reading and writing the engine's world files, then its network protocol, each checked against the original engine and its real clients.
+2. More players, on more than one computer. Then scripts.
 
 Agents are meant to live here, too. The fork's tools for them ([MCP server](https://github.com/CodaLilitari/vworlds-revival-pub/tree/master/tools/agent)) already work in the engine's worlds.
 

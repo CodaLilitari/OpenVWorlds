@@ -1,0 +1,48 @@
+name: Release
+
+# A tag v* publishes what CI builds and tries, with the text in docs/releases/<tag>.md.
+# Started by hand, this does everything but publish.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    name: What is new
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: A release has a text and the program's own number
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          test -s "docs/releases/$GITHUB_REF_NAME.md"
+          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+
+  build:
+    needs: notes
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: OpenVWorlds-Lab-x64
+          path: files
+      - name: Checksums
+        run: cd files && sha256sum -- *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: files/*
+          name: OpenVWorlds ${{ github.ref_name }}
+          body_path: docs/releases/${{ github.ref_name }}.md

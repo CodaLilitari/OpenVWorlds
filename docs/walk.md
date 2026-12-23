@@ -39,8 +39,8 @@ with you. Press **3** or **4** to see either player. Selecting a player
 stops control. Press **M** to move again.
 
 Close Walk to leave the Lab running. Restarting or stopping the Lab closes
-the viewer. Reopen Live 3D when both players return. Use the matching Lab
-and Walk from one kit. Earlier runtimes may offer viewing only.
+the viewer. Reopen Live 3D when both players return. Use the Walk that came
+with the Lab.
 
 This window receives artwork and player poses directly from the Lab.
 Use a separate offline window for files and tour playback. The Lab uses
@@ -98,6 +98,6 @@ openvworlds-walk --picture <new.png> <file.vwdesign or file.vwtour> [view]
 
 A view is `Lobby`, `Gallery`, `Lobby-above`, `Gallery-above`, or the number of a step in a tour, counted from 1. The picture is 1280 × 800. An existing file is not replaced.
 
-[Research license](../license.txt) · [Dependency notices](../THIRD-PARTY.txt)
+[Research license](https://github.com/CodaLilitari/OpenVWorlds/blob/main/license.txt) · [Dependency notices](https://github.com/CodaLilitari/OpenVWorlds/blob/main/THIRD-PARTY.txt)
 
 Built with Virtual Worlds technology developed by Microsoft Research and contributors (http://www.vworlds.org/).

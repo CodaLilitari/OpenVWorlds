@@ -2,14 +2,16 @@ name: CI
 
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
+  workflow_call:            # release.yml publishes what this builds
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -166,6 +168,17 @@ jobs:
           if ($LASTEXITCODE) { throw "check_parallel.py failed" }
           python -B check_world.py lab $lab\runtime $env:RUNNER_TEMP\worlds
           if ($LASTEXITCODE) { throw "check_world.py failed" }
+
+      - name: Walk by itself, for designs and recorded visits
+        shell: pwsh
+        run: |
+          $walk = "$env:RUNNER_TEMP\walk"
+          New-Item $walk -ItemType Directory | Out-Null
+          foreach ($file in "openvworlds-walk.exe", "Lantern visit.vwtour", "Kestrel court.vwdesign", "license.txt", "THIRD-PARTY.txt") {
+            Copy-Item "programs\$file" $walk
+          }
+          Copy-Item programs\WALK.md $walk\README.md
+          Compress-Archive $walk\* $env:RUNNER_TEMP\lab\OpenVWorlds-Walk-x64.zip
 
       - uses: actions/upload-artifact@v7
         with:
