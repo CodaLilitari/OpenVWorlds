@@ -1,0 +1,84 @@
+name: Try a release
+
+# Fetches what people download from a release's page and uses it on fresh machines, as CI does with its own builds.
+# Start it by hand once the release has its files: gh workflow run try-release.yml -f tag=v0.1.0
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release, such as v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  checksums:
+    name: Checksums
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --dir files
+          cd files && ls -l
+          sha256sum --check --strict SHA256SUMS.txt
+          test "$(ls | wc -l)" -eq "$(($(wc -l < SHA256SUMS.txt) + 1))"      # and every file is listed
+
+  windows:
+    name: Windows (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    env:
+      FOLDER: C:\Миры & Co
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fetch and extract
+        shell: pwsh
+        run: |
+          foreach ($name in "Lab", "Designer", "Walk") {
+            $file = "OpenVWorlds-$name-x64.zip"
+            curl.exe --fail --silent --show-error --location --remote-name `
+              "https://github.com/$env:GITHUB_REPOSITORY/releases/download/${{ inputs.tag }}/$file"
+            if ($LASTEXITCODE) { throw "Could not fetch $file" }
+            Expand-Archive $file "$env:FOLDER\$name"
+          }
+      - name: Use the programs
+        shell: pwsh
+        run: |
+          function Try-Program($file, $arguments) {
+            $run = Start-Process $file $arguments -PassThru
+            $null = $run.Handle                       # or else its exit code is lost
+            if (-not $run.WaitForExit(300000)) { $run.Kill($true); throw "$file $arguments doesn't end" }
+            if ($run.ExitCode) {
+              Get-Content $env:TEMP\OpenVWorlds-*.log | Out-Host
+              throw "$file $arguments ended with $($run.ExitCode)"
+            }
+            "ok  $file $arguments, $([int]($run.ExitTime - $run.StartTime).TotalSeconds) s"
+          }
+          foreach ($test in "--smoke-test", "--smoke-test-3d", "--smoke-test-design", "--smoke-test-designer") {
+            Try-Program "$env:FOLDER\Lab\OpenVWorlds Lab.exe" $test
+          }
+          Try-Program "$env:FOLDER\Designer\OpenVWorlds Designer.exe" "--smoke-test"
+          New-Item pictures -ItemType Directory | Out-Null
+          & "$env:FOLDER\Walk\openvworlds-walk.exe" --picture pictures\visit.png "$env:FOLDER\Walk\Lantern visit.vwtour" 9
+          & "$env:FOLDER\Walk\openvworlds-walk.exe" --picture pictures\court.png "$env:FOLDER\Walk\Kestrel court.vwdesign"
+          if ((Get-ChildItem pictures\*.png).Count -ne 2) { throw "Walk made no pictures" }
+      - name: Play in the Lab from outside, save, and come back
+        shell: pwsh
+        run: |
+          New-Item $env:RUNNER_TEMP\worlds -ItemType Directory | Out-Null
+          python -B check_world.py lab "$env:FOLDER\Lab\runtime" $env:RUNNER_TEMP\worlds
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.os }}
+          path: pictures
