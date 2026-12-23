@@ -64,3 +64,110 @@ jobs:
         with:
           name: openvworlds-rust-windows-x64
           path: programs
+
+  # The Lab and the Designer as one would download them, with an engine built from the submodule.
+  lab:
+    name: Lab and Designer (Windows x64)
+    needs: rust
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: The Lab's own tests
+        shell: pwsh
+        working-directory: lab
+        run: |
+          foreach ($test in Get-ChildItem test_*.py) {
+            Write-Host "== $($test.Name)"
+            python -B $test.Name
+            if ($LASTEXITCODE) { throw "$($test.Name) failed" }
+          }
+
+      - name: Which engine
+        id: engine
+        shell: pwsh
+        run: '"commit=$(git -C engine rev-parse HEAD)" >> $env:GITHUB_OUTPUT'
+
+      - uses: actions/cache@v5
+        id: built
+        with:
+          key: engine-x64-${{ steps.engine.outputs.commit }}-1
+          path: |
+            engine-build/Release
+            engine-build/_deps/quickjs_ng-src/LICENSE
+            engine-build/_deps/sdl3-src/LICENSE.txt
+            engine-build/_deps/sdl3-src/src/hidapi/LICENSE-bsd.txt
+            engine-build/_deps/sdl3-src/src/video/yuv2rgb/LICENSE
+
+      - name: Install MFC and ATL
+        if: steps.built.outputs.cache-hit != 'true'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify `
+            --installPath "C:\Program Files\Microsoft Visual Studio\2022\Enterprise" `
+            --add Microsoft.VisualStudio.Component.VC.ATLMFC `
+            --quiet --norestart --wait 2>$null
+
+      - name: Build the engine
+        if: steps.built.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          cmake -S engine -B engine-build -G "Visual Studio 17 2022" -A x64 `
+            -DVWORLDS_BUILD_GRAPHICS=ON -DVWORLDS_HTTP_DIRECTORY=OFF -DVWORLDS_BUILD_WEBVIEW2=OFF
+          if ($LASTEXITCODE) { throw "Could not configure the engine" }
+          cmake --build engine-build --config Release `
+            --target vwsystem vwmm vwfound vwstudio d2d d3drm vwrendvw objexplr openvworlds_server openvworlds_view -- /m
+          if ($LASTEXITCODE) { throw "Could not build the engine" }
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: openvworlds-rust-windows-x64
+          path: programs
+
+      - name: Put the Lab and the Designer together
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 || exit /b 1
+          python -m pip install --quiet --disable-pip-version-check pyinstaller==6.22.3 || exit /b 1
+          set ENGINE=engine-build\Release
+          python -I -B engine\tools\portableclient\build.py --bin %ENGINE% --out "%RUNNER_TEMP%\client" || exit /b 1
+          python -B lab\build.py --out "%RUNNER_TEMP%\lab" --bin %ENGINE% --viewer-bin %ENGINE% --manager-bin %ENGINE% ^
+            --client-bin "%RUNNER_TEMP%\client" --engine-build engine-build ^
+            --rust-host programs\openvworlds-host.exe --session-host --world-state ^
+            --walk programs\openvworlds-walk.exe --guard-move ^
+            --design-writer programs\openvworlds-design.exe --design-notices THIRD-PARTY.txt ^
+            --example-design "examples\Sunlit arcade.vwdesign"
+
+      - name: Use them
+        shell: pwsh
+        run: |
+          $lab = "$env:RUNNER_TEMP\lab\app"
+          foreach ($test in "--smoke-test-3d", "--smoke-test-design") {
+            $run = Start-Process "$lab\OpenVWorlds Lab.exe" $test -PassThru
+            $null = $run.Handle                       # or else its exit code is lost
+            if (-not $run.WaitForExit(300000)) { $run.Kill($true); throw "The Lab doesn't end after $test" }
+            if ($run.ExitCode) {
+              Get-Content $env:TEMP\OpenVWorlds-*.log | Out-Host
+              throw "The Lab ended with $($run.ExitCode) after $test"
+            }
+          }
+          foreach ($name in "check", "worlds", "pairs") { New-Item $env:RUNNER_TEMP\$name -ItemType Directory | Out-Null }
+          programs\openvworlds-lab-check.exe $lab\runtime $env:RUNNER_TEMP\check
+          if ($LASTEXITCODE) { throw "openvworlds-lab-check failed" }
+          python -B check_parallel.py programs\openvworlds-lab-check.exe $lab\runtime $env:RUNNER_TEMP\pairs
+          if ($LASTEXITCODE) { throw "check_parallel.py failed" }
+          python -B check_world.py lab $lab\runtime $env:RUNNER_TEMP\worlds
+          if ($LASTEXITCODE) { throw "check_world.py failed" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenVWorlds-Lab-x64
+          path: ${{ runner.temp }}/lab/OpenVWorlds-*.zip

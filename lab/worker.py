@@ -261,7 +261,7 @@ def play(port, commands=None):
             session.connect(world="RuntimeCheck", user=name, server=f"127.0.0.1:{port}")
             runtime.check_dll("vwsystem.dll")
             runtime.check_dll("vwmm.dll")
-            if session.backend._listener is None:
+            if session.backend._site is None:
                 raise RuntimeError("No native speech listener")
             if Path("openvworlds_view.exe").is_file():
                 dress(session, name)

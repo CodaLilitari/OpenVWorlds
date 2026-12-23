@@ -8,12 +8,38 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-CHECK = HERE.parent / "runtimecheck"
-SOURCE = HERE.parents[1]
+SOURCE = HERE.parent
+TOOLS = SOURCE / "engine/tools"          # the V-Worlds fork, a submodule: git submodule update --init
+CHECK = TOOLS / "runtimecheck"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(CHECK))
 from action_stream import WALK_VERSION
 from run import build_manifest, LIBRARIES, PROGIDS
+
+# What is inside the programs besides the Rust libraries, and where the engine's build keeps its license.
+INSIDE = (
+    ("QuickJS-ng (in runtime/vwsystem.dll)", "_deps/quickjs_ng-src/LICENSE"),
+    ("SDL 3 (in runtime/d3drm.dll)", "_deps/sdl3-src/LICENSE.txt"),
+    ("HIDAPI (in SDL 3)", "_deps/sdl3-src/src/hidapi/LICENSE-bsd.txt"),
+    ("yuv2rgb (in SDL 3)", "_deps/sdl3-src/src/video/yuv2rgb/LICENSE"),
+)
+PYTHON = ("Python and the libraries that come with it, Tcl/Tk among them (in OpenVWorlds Lab.exe, OpenVWorlds "
+          "Designer.exe and the folder runtime)")
+PYINSTALLER = """Those programs are made with PyInstaller (https://pyinstaller.org). Its bootloader is under the GNU General
+Public License, version 2 or later, with an exception that lets programs made with it be distributed under any license,
+and its run-time hooks are under the Apache License 2.0."""
+
+
+def notices(rust, engine_build):
+    """The Rust libraries' own notices, then everything else that the packages contain."""
+    parts = [rust.read_text(encoding="utf-8").rstrip()]
+    texts = [(title, (engine_build / path).read_text(encoding="utf-8-sig", errors="replace"))
+             for title, path in INSIDE]
+    license_text = (Path(sys.base_prefix) / "LICENSE.txt").read_text(encoding="utf-8-sig", errors="replace")
+    texts.append((PYTHON, f"{PYINSTALLER}\n\n{license_text}"))
+    for title, text in texts:
+        parts.append(f"{'=' * 78}\n{title}\n{'=' * 78}\n\n{text.strip()}")
+    return "\n\n".join(parts) + "\n"
 
 
 def stage_view(binary, runtime):
@@ -58,7 +84,7 @@ def stage_manager(binary, runtime):
 
 def freeze(work, entry, name, *options):
     subprocess.run([sys.executable, "-B", "-m", "PyInstaller", "--noconfirm",
-                    "--paths", HERE.parent / "agent", "--paths", CHECK,
+                    "--paths", TOOLS / "agent", "--paths", CHECK,
                     "--name", name, "--distpath", work / "app", *options, HERE / entry],
                    cwd=work, check=True, timeout=180)
 
@@ -73,6 +99,8 @@ def main():
     parser.add_argument("--example-design", type=Path, help="Trusted .vwdesign example for both editors")
     parser.add_argument("--design-writer", type=Path, help="Optional standalone Rust design converter")
     parser.add_argument("--design-notices", type=Path, help="Enable the Rust preview and include its THIRD-PARTY.txt")
+    parser.add_argument("--engine-build", type=Path,
+                        help="The engine's CMake build folder, for the notices of a package that others get")
     parser.add_argument("--walk", type=Path, help="Include the matching OpenVWorlds Walk viewer for Live 3D")
     parser.add_argument("--guard-move", action="store_true",
                         help="Enable Live 3D controls with matching Walk and host versions")
@@ -128,7 +156,10 @@ def main():
             version = subprocess.check_output([args.rust_host, "--design-version"], timeout=5)
             if version.strip() != b"OVW-DESIGN/1":
                 raise ValueError("The Rust host does not support design preview")
-            shutil.copy2(args.design_notices, app / "THIRD-PARTY.txt")
+            if args.engine_build:
+                (app / "THIRD-PARTY.txt").write_text(notices(args.design_notices, args.engine_build), encoding="utf-8")
+            else:
+                shutil.copy2(args.design_notices, app / "THIRD-PARTY.txt")
             (app / "runtime/design-reader").write_bytes(version)
         if args.session_host:
             version = subprocess.check_output([args.rust_host, "--protocol"], timeout=5)

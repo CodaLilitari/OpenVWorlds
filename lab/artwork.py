@@ -12,7 +12,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 if not getattr(sys, "frozen", False):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine/tools/agent"))
 from vworlds_agent import desktop, spritegen, xmesh
 
 ROOMS = ("Lobby", "Gallery")

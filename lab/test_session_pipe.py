@@ -9,7 +9,8 @@ import unittest
 from unittest.mock import Mock
 
 here = Path(__file__).resolve().parent
-sys.path[:0] = [str(here), str(here.parent / "runtimecheck"), str(here.parent / "agent")]
+tools = here.parent / "engine/tools"
+sys.path[:0] = [str(here), str(tools / "runtimecheck"), str(tools / "agent")]
 from session_pipe import Replies, SessionPipe, finish_viewer, world_action
 
 
