@@ -96,6 +96,8 @@ def stage_msvc(runtime):
     for name in ("mfc140.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"):
         source, = redist.glob(f"Microsoft.VC*/{name}")
         shutil.copy2(source, runtime)
+        if (runtime / "_internal" / name).is_file():        # Python's own, which would come first
+            shutil.copy2(source, runtime / "_internal")
     for binary in (*runtime.glob("*.dll"), *runtime.glob("*.exe")):
         report = subprocess.check_output(["dumpbin.exe", "/nologo", "/dependents", binary], text=True, timeout=60)
         for needed in re.findall(r"(?im)^\s+((?:mfc|msvc|vcruntime|vccorlib|concrt|atl)\w*\.dll)\s*$", report):
