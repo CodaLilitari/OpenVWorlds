@@ -152,6 +152,8 @@ jobs:
         shell: pwsh
         run: |
           $lab = "$env:RUNNER_TEMP\lab\app"
+          # Sessions live in the temporary folder, whose name has that of the Windows account in it.
+          $env:TEMP = $env:TMP = (New-Item "C:\Темп 🖤 ねこ" -ItemType Directory).FullName
           foreach ($test in "--smoke-test-3d", "--smoke-test-design") {
             $run = Start-Process "$lab\OpenVWorlds Lab.exe" $test -PassThru
             $null = $run.Handle                       # or else its exit code is lost

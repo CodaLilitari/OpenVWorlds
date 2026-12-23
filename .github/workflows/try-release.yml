@@ -55,6 +55,8 @@ jobs:
       - name: Use the programs
         shell: pwsh
         run: |
+          # Sessions live in the temporary folder, whose name has that of the Windows account in it.
+          $env:TEMP = $env:TMP = (New-Item "C:\Темп 🖤 ねこ" -ItemType Directory).FullName
           function Try-Program($file, $arguments) {
             $run = Start-Process $file $arguments -PassThru
             $null = $run.Handle                       # or else its exit code is lost
@@ -70,8 +72,8 @@ jobs:
           }
           Try-Program "$env:FOLDER\Designer\OpenVWorlds Designer.exe" "--smoke-test"
           New-Item pictures -ItemType Directory | Out-Null
-          & "$env:FOLDER\Walk\openvworlds-walk.exe" --picture pictures\visit.png "$env:FOLDER\Walk\Lantern visit.vwtour" 9
-          & "$env:FOLDER\Walk\openvworlds-walk.exe" --picture pictures\court.png "$env:FOLDER\Walk\Kestrel court.vwdesign"
+          Try-Program "$env:FOLDER\Walk\openvworlds-walk.exe" "--picture pictures\visit.png `"$env:FOLDER\Walk\Lantern visit.vwtour`" 9"
+          Try-Program "$env:FOLDER\Walk\openvworlds-walk.exe" "--picture pictures\court.png `"$env:FOLDER\Walk\Kestrel court.vwdesign`""
           if ((Get-ChildItem pictures\*.png).Count -ne 2) { throw "Walk made no pictures" }
       - name: Play in the Lab from outside, save, and come back
         shell: pwsh
